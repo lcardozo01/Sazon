@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="slides-format" content="viewport">
+  <title>Sazón — Understanding Payment Processing Fees</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-bg: #fff8f1;
+      --color-bg-deep: #f6eadf;
+      --color-surface: #fffdf9;
+      --color-text: #1f2937;
+      --color-text-secondary: #4b5563;
+      --color-text-muted: #8b97a7;
+      --color-accent-1: #d97706;
+      --color-accent-2: #14b8a6;
+      --color-accent-3: #fb923c;
+      --color-glass-bg: rgba(255,255,255,0.82);
+      --color-glass-border: rgba(31,41,55,0.08);
+      --color-vignette: rgba(0,0,0,0.06);
+      --font-display: 'DM Serif Display', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+    }
+  </style>
+  <style>
+    :root { --color-bg: #fff8f1; --color-text: #1f2937; --glow-color-rgb: 217,119,6; --color-glass-bg: rgba(255,255,255,0.82); --color-glass-border: rgba(31,41,55,0.08); }
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{background:var(--color-bg);margin:0}
+    body{font-family:var(--font-body);color:var(--color-text);overflow:hidden;height:100vh;width:100vw}
+    .deck{width:100vw;height:100vh;position:relative}
+    .slide{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--color-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(.95);transition:opacity .7s ease,transform .7s ease;pointer-events:none;overflow:hidden}
+    .slide.active{opacity:1;transform:scale(1);pointer-events:all}
+    .slide>.content{position:relative;z-index:2;width:100%;max-width:1120px;padding:clamp(1.5rem,4vw,4rem)}
+    .nav-controls{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;z-index:100;background:var(--color-glass-bg);backdrop-filter:blur(10px);padding:10px 24px;border-radius:40px;border:1px solid var(--color-glass-border)}
+    .nav-btn{width:40px;height:40px;border:none;background:rgba(255,255,255,.7);color:var(--color-accent-1);border-radius:50%;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .slide-dots{display:flex;gap:8px}.slide-dots .dot{width:10px;height:10px;border-radius:50%;background:rgba(31,41,55,.14);cursor:pointer;transition:.3s}.slide-dots .dot.active{background:var(--color-accent-1);transform:scale(1.25)}
+    .slide-counter{font-size:.82rem;color:var(--color-text-muted);min-width:44px;text-align:center}
+    .reveal{opacity:0;transform:translateY(20px)}
+    @keyframes float-slow{0%{transform:translate(0,0) scale(1)}25%{transform:translate(60px,-50px) scale(1.12)}50%{transform:translate(-40px,40px) scale(.9)}75%{transform:translate(50px,20px) scale(1.08)}100%{transform:translate(0,0) scale(1)}}
+    @keyframes float-drift{0%{transform:translate(0,0) scale(1) rotate(0deg)}33%{transform:translate(-50px,-60px) scale(1.15) rotate(3deg)}66%{transform:translate(40px,30px) scale(.88) rotate(-2deg)}100%{transform:translate(0,0) scale(1) rotate(0deg)}}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+    .gradient-mesh{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+    .blob{position:absolute;border-radius:50%;filter:blur(80px);animation:float-slow 10s ease-in-out infinite}.blob:nth-child(2){animation:float-drift 14s ease-in-out infinite}.blob:nth-child(3){animation:float-slow 18s ease-in-out infinite reverse}
+    .slide::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");background-repeat:repeat;background-size:256px 256px;opacity:.02;mix-blend-mode:multiply}
+    .slide::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center, transparent 52%, var(--color-vignette) 100%)}
+    .text-glow{text-shadow:0 0 18px rgba(var(--glow-color-rgb),.22)}
+    .stat-glow{text-shadow:0 0 22px rgba(var(--glow-color-rgb),.30)}
+    .bar-track{height:22px;border-radius:999px;background:rgba(31,41,55,.08);overflow:hidden}
+    .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--color-accent-1),var(--color-accent-2));width:0}
+    .pill{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .8rem;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid rgba(31,41,55,.08);font-size:.82rem;color:var(--color-text-secondary)}
+    .eq{font-family:var(--font-body);font-weight:700;background:rgba(255,255,255,.72);padding:.55rem .85rem;border-radius:14px;border:1px solid rgba(31,41,55,.08)}
+    .deco-shape{position:absolute;border-radius:999px;filter:blur(1px);opacity:.15;z-index:1;pointer-events:none}
+    @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important}}
+  </style>
+</head>
+<body>
+<div class="mouse-spotlight" style="position:fixed;inset:0;z-index:99;pointer-events:none;"></div>
+<div class="deck">
+  <div class="slide slide-1 active" data-slide="1">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:420px;height:420px;top:-90px;right:-60px;background:var(--color-accent-1);opacity:.14"></div>
+      <div class="blob" style="width:300px;height:300px;bottom:-70px;left:-50px;background:var(--color-accent-2);opacity:.11"></div>
+      <div class="blob" style="width:220px;height:220px;top:36%;left:14%;background:var(--color-accent-3);opacity:.10"></div>
+    </div>
+    <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1"></canvas>
+    <div class="content text-center">
+      <div class="text-[110px] mb-5 animate-[float_3s_ease-in-out_infinite]">💳</div>
+      <div class="pill mx-auto mb-5 reveal">For restaurant operators</div>
+      <h1 class="font-display text-[clamp(2.8rem,6vw,5.2rem)] font-black bg-linear-to-br from-accent-1 via-accent-2 to-accent-1 bg-clip-text text-transparent tracking-tight mb-4 reveal">Understanding Payment Processing Fees</h1>
+      <p class="text-[clamp(.95rem,1.6vw,1.35rem)] font-medium text-text-secondary tracking-[4px] uppercase reveal">How to read the real cost of taking cards — and why checkout design matters</p>
+    </div>
+  </div>
+
+  <div class="slide slide-2" data-slide="2">
+    <div class="gradient-mesh"><div class="blob" style="width:340px;height:340px;top:-60px;right:-40px;background:var(--color-accent-1);opacity:.09"></div><div class="blob" style="width:240px;height:240px;bottom:-40px;left:-30px;background:var(--color-accent-2);opacity:.07"></div></div>
+    <div class="content">
+      <div class="grid grid-cols-2 gap-10 items-center">
+        <div>
+          <div class="pill mb-4 reveal">The core idea</div>
+          <h2 class="font-display text-[clamp(2rem,4.2vw,3.2rem)] mb-5 reveal">The quoted rate is almost never the real rate</h2>
+          <div class="space-y-4 text-[1.08rem] text-text-secondary">
+            <p class="reveal">Your processor quote usually highlights one number, but your actual statement includes interchange, assessments, processor markup, and extra monthly or per-batch charges.</p>
+            <p class="reveal">The cleaner metric is your <strong>effective rate</strong>: total processing fees divided by total card sales.</p>
+          </div>
+          <div class="eq mt-6 reveal">Effective rate = Total fees ÷ Card sales × 100</div>
+        </div>
+        <div class="grid grid-cols-1 gap-4">
+          <div class="bg-surface shadow-lg border border-glass-border rounded-3xl p-6 reveal hover:-translate-y-1 transition">
+            <div class="text-sm uppercase tracking-[.18em] text-text-muted mb-2">What operators often hear</div>
+            <div class="text-4xl font-extrabold text-accent-1 stat-glow">“2.29% + 10¢”</div>
+            <div class="mt-2 text-text-secondary">Simple quote, incomplete picture.</div>
+          </div>
+          <div class="bg-surface shadow-lg border border-glass-border rounded-3xl p-6 reveal hover:-translate-y-1 transition">
+            <div class="text-sm uppercase tracking-[.18em] text-text-muted mb-2">What the P&amp;L feels</div>
+            <div class="text-4xl font-extrabold text-accent-2">2.8%–3.2%</div>
+            <div class="mt-2 text-text-secondary">Because all-in cost includes the rest of the statement.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-3" data-slide="3">
+    <div class="gradient-mesh"><div class="blob" style="width:300px;height:300px;top:-70px;left:-40px;background:var(--color-accent-3);opacity:.08"></div><div class="blob" style="width:260px;height:260px;bottom:-60px;right:-40px;background:var(--color-accent-2);opacity:.08"></div></div>
+    <div class="content">
+      <h2 class="font-display text-[clamp(1.9rem,4vw,3rem)] mb-8 reveal">What makes up your fee stack</h2>
+      <div class="grid grid-cols-3 gap-6">
+        <div class="bg-surface shadow-md border border-glass-border rounded-3xl p-7 reveal hover:-translate-y-1 hover:shadow-xl transition">
+          <div class="text-4xl mb-3">🏦</div>
+          <h3 class="text-2xl font-bold mb-3">Interchange</h3>
+          <p class="text-text-secondary leading-relaxed">Usually the biggest component. It is set by the issuing bank and varies with debit, rewards, commercial, card-present, and keyed or online transactions.</p>
+        </div>
+        <div class="bg-surface shadow-md border border-glass-border rounded-3xl p-7 reveal hover:-translate-y-1 hover:shadow-xl transition">
+          <div class="text-4xl mb-3">🌐</div>
+          <h3 class="text-2xl font-bold mb-3">Assessments</h3>
+          <p class="text-text-secondary leading-relaxed">Small network fees paid to Visa, Mastercard, Amex, or Discover. You cannot negotiate them away, but they still affect your all-in rate.</p>
+        </div>
+        <div class="bg-surface shadow-md border border-glass-border rounded-3xl p-7 reveal hover:-translate-y-1 hover:shadow-xl transition">
+          <div class="text-4xl mb-3">🧾</div>
+          <h3 class="text-2xl font-bold mb-3">Markup + extras</h3>
+          <p class="text-text-secondary leading-relaxed">This is the processor’s spread, plus batch fees, statement fees, PCI charges, gateway fees, and other line items that quietly move your effective rate up.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-4" data-slide="4">
+    <div class="gradient-mesh"><div class="blob" style="width:330px;height:330px;top:-80px;right:-60px;background:var(--color-accent-1);opacity:.08"></div><div class="blob" style="width:260px;height:260px;bottom:-60px;left:-50px;background:var(--color-accent-2);opacity:.08"></div></div>
+    <div class="content">
+      <div class="grid grid-cols-2 gap-10 items-center">
+        <div>
+          <div class="pill mb-4 reveal">Simple example</div>
+          <h2 class="font-display text-[clamp(2rem,4vw,3rem)] mb-6 reveal">How to calculate it in under a minute</h2>
+          <div class="space-y-4 text-[1.06rem] text-text-secondary">
+            <p class="reveal">Take your total fees from the merchant statement, then divide by total card sales for the same period.</p>
+            <p class="reveal">If a month shows $1,750 in fees on $50,000 in card sales, your effective rate is 3.5%.</p>
+            <p class="reveal">That one number makes quotes, statements, and provider comparisons much easier to judge apples-to-apples.</p>
+          </div>
+        </div>
+        <div class="bg-surface shadow-xl border border-glass-border rounded-[32px] p-8 reveal">
+          <div class="text-sm uppercase tracking-[.18em] text-text-muted mb-4">Worked example</div>
+          <div class="space-y-4 text-xl">
+            <div class="flex justify-between"><span>Total fees</span><span class="font-bold text-accent-1">$1,750</span></div>
+            <div class="flex justify-between"><span>Card sales</span><span class="font-bold text-accent-2">$50,000</span></div>
+            <div class="h-px bg-[rgba(31,41,55,.08)]"></div>
+            <div class="flex justify-between items-end"><span class="text-2xl font-semibold">Effective rate</span><span class="text-5xl font-extrabold text-accent-1 text-glow">3.5%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-5" data-slide="5">
+    <div class="gradient-mesh"><div class="blob" style="width:330px;height:330px;top:-70px;left:-50px;background:var(--color-accent-2);opacity:.08"></div><div class="blob" style="width:250px;height:250px;bottom:-40px;right:-20px;background:var(--color-accent-3);opacity:.08"></div></div>
+    <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1"></canvas>
+    <div class="content">
+      <h2 class="font-display text-[clamp(1.9rem,4vw,3rem)] mb-3 reveal">Restaurant benchmarks to know</h2>
+      <p class="text-lg text-text-secondary mb-8 reveal">Benchmarks vary by volume and card mix, but these ranges are useful sanity checks.</p>
+      <div class="grid grid-cols-3 gap-6">
+        <div class="bg-surface border border-glass-border shadow-lg rounded-3xl p-7 reveal hover:-translate-y-1 transition">
+          <div class="text-sm uppercase tracking-[.18em] text-text-muted mb-2">Healthy high volume</div>
+          <div class="text-5xl font-extrabold text-accent-2">&lt; 2.0%</div>
+          <p class="mt-3 text-text-secondary">Higher-volume restaurants can often push below 2% when pricing is clean and negotiated well.</p>
+        </div>
+        <div class="bg-surface border border-glass-border shadow-lg rounded-3xl p-7 reveal hover:-translate-y-1 transition">
+          <div class="text-sm uppercase tracking-[.18em] text-text-muted mb-2">Typical target</div>
+          <div class="text-5xl font-extrabold text-accent-1">2.0%–2.5%</div>
+          <p class="mt-3 text-text-secondary">A common target range for independent restaurants watching fees closely.</p>
+        </div>
+        <div class="bg-surface border border-glass-border shadow-lg rounded-3xl p-7 reveal hover:-translate-y-1 transition">
+          <div class="text-sm uppercase tracking-[.18em] text-text-muted mb-2">Red flag territory</div>
+          <div class="text-5xl font-extrabold text-red-500">&gt; 3.0%</div>
+          <p class="mt-3 text-text-secondary">Often a sign of padded markups, add-on fees, poor card mix, or low-visibility pricing.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-6" data-slide="6">
+    <div class="gradient-mesh"><div class="blob" style="width:300px;height:300px;top:-70px;right:-40px;background:var(--color-accent-1);opacity:.08"></div><div class="blob" style="width:220px;height:220px;bottom:-40px;left:-10px;background:var(--color-accent-2);opacity:.08"></div></div>
+    <div class="content">
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] mb-8 reveal">What pushes the rate higher</h2>
+      <div class="grid grid-cols-2 gap-6">
+        <div class="bg-surface border-l-4 border-accent-1 shadow-md rounded-3xl p-6 reveal"><h3 class="text-2xl font-bold mb-2">Card mix</h3><p class="text-text-secondary">Debit tends to cost less, while rewards, premium, and commercial cards cost more.</p></div>
+        <div class="bg-surface border-l-4 border-accent-2 shadow-md rounded-3xl p-6 reveal"><h3 class="text-2xl font-bold mb-2">Channel mix</h3><p class="text-text-secondary">Card-not-present and keyed transactions usually carry more cost than in-person card-present volume.</p></div>
+        <div class="bg-surface border-l-4 border-accent-3 shadow-md rounded-3xl p-6 reveal"><h3 class="text-2xl font-bold mb-2">Tech stack</h3><p class="text-text-secondary">Standalone terminals, separate gateways, and extra middleware can add both fees and operational friction.</p></div>
+        <div class="bg-surface border-l-4 border-orange-300 shadow-md rounded-3xl p-6 reveal"><h3 class="text-2xl font-bold mb-2">Small hidden charges</h3><p class="text-text-secondary">Batch, PCI, statement, and monthly platform fees can lift the all-in rate more than operators expect.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-7" data-slide="7">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-80px;left:-40px;background:var(--color-accent-3);opacity:.08"></div><div class="blob" style="width:280px;height:280px;bottom:-70px;right:-40px;background:var(--color-accent-2);opacity:.08"></div></div>
+    <div class="content">
+      <h2 class="font-display text-[clamp(2rem,4vw,3rem)] mb-3 reveal">Pricing model comparisons are only useful when translated into effective rate</h2>
+      <p class="text-lg text-text-secondary mb-8 reveal">Flat-rate and interchange-plus can both look attractive on paper. The winner is whichever produces the lower all-in effective rate for your actual mix.</p>
+      <div class="grid grid-cols-2 gap-6">
+        <div class="bg-surface border border-glass-border shadow-lg rounded-3xl p-7 reveal hover:-translate-y-1 transition">
+          <div class="text-3xl mb-2">🟧</div>
+          <h3 class="text-2xl font-bold mb-3">Flat-rate</h3>
+          <p class="text-text-secondary leading-relaxed">Easy to understand and predictable, but it can blend cheap debit and expensive rewards cards into one rate that is not always efficient for restaurants.</p>
+        </div>
+        <div class="bg-surface border border-glass-border shadow-lg rounded-3xl p-7 reveal hover:-translate-y-1 transition">
+          <div class="text-3xl mb-2">🟦</div>
+          <h3 class="text-2xl font-bold mb-3">Interchange-plus</h3>
+          <p class="text-text-secondary leading-relaxed">More transparent because it passes through network costs and shows processor markup separately, but it still needs statement discipline to evaluate cleanly.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-8" data-slide="8">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-70px;right:-40px;background:var(--color-accent-1);opacity:.08"></div><div class="blob" style="width:260px;height:260px;bottom:-50px;left:-40px;background:var(--color-accent-2);opacity:.07"></div></div>
+    <div class="content">
+      <div class="grid grid-cols-2 gap-10 items-center">
+        <div>
+          <div class="pill mb-4 reveal">Subtle but important</div>
+          <h2 class="font-display text-[clamp(2rem,4vw,3rem)] mb-5 reveal">Fees matter, but revenue lift matters too</h2>
+          <p class="text-lg text-text-secondary mb-4 reveal">A cheaper processor is not automatically the better business decision if the checkout flow slows ordering, reduces add-ons, or creates friction at the moment of purchase.</p>
+          <p class="text-lg text-text-secondary reveal">For restaurants, the more useful lens is profit after fees: conversion, average ticket, repeat orders, and speed all influence that number.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-4">
+          <div class="bg-surface shadow-lg border border-glass-border rounded-3xl p-6 reveal"><div class="text-sm uppercase tracking-[.18em] text-text-muted mb-2">Bad framing</div><div class="text-2xl font-bold">“Who is 10 bps cheaper?”</div></div>
+          <div class="bg-surface shadow-lg border border-glass-border rounded-3xl p-6 reveal"><div class="text-sm uppercase tracking-[.18em] text-text-muted mb-2">Better framing</div><div class="text-2xl font-bold text-accent-1">“Who creates more net sales and spend?”</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-9" data-slide="9">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-70px;left:-50px;background:var(--color-accent-2);opacity:.08"></div><div class="blob" style="width:240px;height:240px;bottom:-60px;right:-30px;background:var(--color-accent-1);opacity:.07"></div></div>
+    <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1"></canvas>
+    <div class="content">
+      <h2 class="font-display text-[clamp(1.95rem,4vw,3rem)] mb-6 reveal">A better way to evaluate payment decisions</h2>
+      <div class="grid grid-cols-3 gap-6">
+        <div class="bg-surface shadow-lg border border-glass-border rounded-3xl p-7 reveal hover:-translate-y-1 transition"><div class="text-4xl mb-3">📈</div><h3 class="text-2xl font-bold mb-3">Sales lift</h3><p class="text-text-secondary">Does the experience help guests order faster and complete more transactions?</p></div>
+        <div class="bg-surface shadow-lg border border-glass-border rounded-3xl p-7 reveal hover:-translate-y-1 transition"><div class="text-4xl mb-3">🍟</div><h3 class="text-2xl font-bold mb-3">Average spend</h3><p class="text-text-secondary">Do menus, modifiers, and upsells increase average ticket enough to outweigh fee differences?</p></div>
+        <div class="bg-surface shadow-lg border border-glass-border rounded-3xl p-7 reveal hover:-translate-y-1 transition"><div class="text-4xl mb-3">⏱️</div><h3 class="text-2xl font-bold mb-3">Operational ease</h3><p class="text-text-secondary">Does the system reduce lines, simplify ordering, and help staff focus on service instead of payment cleanup?</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-10" data-slide="10">
+    <div class="gradient-mesh"><div class="blob" style="width:330px;height:330px;top:-80px;right:-40px;background:var(--color-accent-3);opacity:.09"></div><div class="blob" style="width:250px;height:250px;bottom:-60px;left:-40px;background:var(--color-accent-2);opacity:.07"></div></div>
+    <div class="content">
+      <h2 class="font-display text-[clamp(1.95rem,4vw,3rem)] mb-3 reveal">What to pull from your next merchant statement</h2>
+      <p class="text-lg text-text-secondary mb-8 reveal">These five items are enough to create a practical fee audit.</p>
+      <div class="space-y-4 max-w-[920px]">
+        <div class="bg-surface border border-glass-border rounded-2xl p-5 reveal">1. Total card volume for the month.</div>
+        <div class="bg-surface border border-glass-border rounded-2xl p-5 reveal">2. Total processing fees, including monthly and incidental fees.</div>
+        <div class="bg-surface border border-glass-border rounded-2xl p-5 reveal">3. Card-present versus online or keyed transaction share.</div>
+        <div class="bg-surface border border-glass-border rounded-2xl p-5 reveal">4. Any PCI, batch, statement, gateway, or platform line items.</div>
+        <div class="bg-surface border border-glass-border rounded-2xl p-5 reveal">5. Average ticket and order flow changes before and after any POS or ordering update.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-11" data-slide="11">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-60px;left:-30px;background:var(--color-accent-1);opacity:.09"></div><div class="blob" style="width:260px;height:260px;bottom:-60px;right:-30px;background:var(--color-accent-2);opacity:.08"></div></div>
+    <div class="content">
+      <div class="grid grid-cols-2 gap-10 items-center">
+        <div>
+          <div class="pill mb-4 reveal">Operator takeaway</div>
+          <h2 class="font-display text-[clamp(2rem,4vw,3rem)] mb-5 reveal">The best payment setup is not just lower cost. It is better economics.</h2>
+          <p class="text-lg text-text-secondary mb-4 reveal">Restaurants should absolutely understand and negotiate fees. But the stronger long-term move is choosing a payment and ordering experience that protects margin while helping guests buy more easily.</p>
+          <p class="text-lg text-text-secondary reveal">That is where modern ordering flows can quietly outperform systems that focus only on processing price.</p>
+        </div>
+        <div class="bg-surface shadow-xl border border-glass-border rounded-[32px] p-8 reveal">
+          <div class="text-sm uppercase tracking-[.18em] text-text-muted mb-5">Decision lens</div>
+          <div class="space-y-5">
+            <div>
+              <div class="flex justify-between mb-2"><span>Fee optimization</span><span>Important</span></div>
+              <div class="bar-track"><div class="bar-fill" data-width="72"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-2"><span>Sales conversion</span><span>More important</span></div>
+              <div class="bar-track"><div class="bar-fill" data-width="90"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-2"><span>Average ticket growth</span><span>More important</span></div>
+              <div class="bar-track"><div class="bar-fill" data-width="88"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-2"><span>Guest convenience</span><span>Compounding</span></div>
+              <div class="bar-track"><div class="bar-fill" data-width="84"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide slide-12" data-slide="12">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:420px;height:420px;top:-90px;right:-70px;background:var(--color-accent-1);opacity:.15"></div>
+      <div class="blob" style="width:320px;height:320px;bottom:-80px;left:-60px;background:var(--color-accent-2);opacity:.12"></div>
+      <div class="blob" style="width:210px;height:210px;top:36%;left:18%;background:var(--color-accent-3);opacity:.10"></div>
+    </div>
+    <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1"></canvas>
+    <div class="content text-center">
+      <div class="text-[100px] mb-5 animate-[float_3s_ease-in-out_infinite]">🍽️</div>
+      <h2 class="font-display text-[clamp(2.7rem,6vw,5rem)] bg-linear-to-br from-accent-1 via-accent-2 to-accent-1 bg-clip-text text-transparent mb-4 reveal">Know your effective rate. Then optimize for net growth.</h2>
+      <p class="text-[clamp(1rem,1.8vw,1.4rem)] text-text-secondary tracking-[3px] uppercase reveal">Sazón</p>
+    </div>
+  </div>
+</div>
+
+<div class="nav-controls">
+  <button class="nav-btn" aria-label="Previous slide" onclick="changeSlide(-1)">&#8249;</button>
+  <div class="slide-dots" id="dots"></div>
+  <button class="nav-btn" aria-label="Next slide" onclick="changeSlide(1)">&#8250;</button>
+  <span class="slide-counter" id="counter">1 / 12</span>
+</div>
+
+<script>
+let current=1;const total=document.querySelectorAll('.slide').length;const dotsContainer=document.getElementById('dots');const counter=document.getElementById('counter');for(let i=1;i<=total;i++){const dot=document.createElement('div');dot.className='dot'+(i===1?' active':'');dot.onclick=()=>goToSlide(i);dotsContainer.appendChild(dot)}
+function goToSlide(n){const prev=document.querySelector('.slide.active');const next=document.querySelector(`.slide[data-slide="${n}"]`);if(prev)prev.classList.remove('active');if(next){next.classList.add('active');animateSlide(next)}current=n;updateNav()}
+function changeSlide(dir){let next=current+dir;if(next<1)next=total;if(next>total)next=1;goToSlide(next)}
+function updateNav(){document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i+1===current));counter.textContent=current+' / '+total}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();changeSlide(1)}if(e.key==='ArrowLeft'){e.preventDefault();changeSlide(-1)}});let touchStartX=0;document.addEventListener('touchstart',e=>{touchStartX=e.touches[0].clientX});document.addEventListener('touchend',e=>{const diff=touchStartX-e.changedTouches[0].clientX;if(Math.abs(diff)>50)changeSlide(diff>0?1:-1)});
+function animateSlide(slide){slide.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transition='none';el.style.opacity='0';el.style.transform='translateY(20px)';el.offsetHeight;const delay=i*.08;el.style.transition=`opacity .35s ease ${delay}s, transform .35s ease ${delay}s`;el.style.opacity='1';el.style.transform='translateY(0px)'});animateSlideEffects(slide)}
+function animateSlideEffects(slide){slide.querySelectorAll('.bar-fill:not(.fill-init)').forEach((bar,i)=>{bar.classList.add('fill-init');bar.style.width='0%';bar.style.transition=`width .55s ease ${i*.08}s`;bar.offsetHeight;bar.style.width=bar.dataset.width+'%'})}
+document.addEventListener('mousemove',e=>{const spotlight=document.querySelector('.mouse-spotlight');if(spotlight){const rgb=getComputedStyle(document.documentElement).getPropertyValue('--glow-color-rgb').trim()||'217,119,6';spotlight.style.background=`radial-gradient(600px circle at ${e.clientX}px ${e.clientY}px, rgba(${rgb}, 0.06), transparent 40%)`}});
+window.initParticles=function(canvas,options){if(!canvas)return;const ctx=canvas.getContext('2d');canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight;const interactive=options.interactive!==false;const count=options.count||(interactive?55:18);let mx=-1000,my=-1000;const rgb=getComputedStyle(document.documentElement).getPropertyValue('--glow-color-rgb').trim()||'217,119,6';const [r,g,b]=rgb.split(',').map(Number);const particles=Array.from({length:count},()=>({x:Math.random()*canvas.width,y:Math.random()*canvas.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,size:Math.random()*2.5+.8,alpha:Math.random()*.35+.1}));if(interactive){canvas.addEventListener('mousemove',e=>{const rect=canvas.getBoundingClientRect();mx=e.clientX-rect.left;my=e.clientY-rect.top});canvas.addEventListener('mouseleave',()=>{mx=-1000;my=-1000})}(function animate(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{if(interactive){const dx=p.x-mx,dy=p.y-my,dist=Math.sqrt(dx*dx+dy*dy)||1;if(dist<120){const force=(120-dist)/120*2;p.vx+=(dx/dist)*force*.1;p.vy+=(dy/dist)*force*.1}}p.vx*=.98;p.vy*=.98;p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fillStyle=`rgba(${r},${g},${b},${p.alpha})`;ctx.fill()});requestAnimationFrame(animate)})()};
+document.querySelectorAll('.particle-canvas').forEach(c=>window.initParticles(c,{interactive:true,count:55}));document.querySelectorAll('.particle-canvas-ambient').forEach(c=>window.initParticles(c,{interactive:false,count:18}));try{animateSlide(document.querySelector('.slide.active'))}catch(e){console.warn(e)}
+</script>
+</body>
+</html>
